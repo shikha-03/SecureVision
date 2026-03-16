@@ -1,2 +1,5 @@
 Dataset/
 dataset_small/
+
+weights/
+*.pth
