@@ -1,14 +1,13 @@
-import torch
-import cv2
+import os
 import tempfile
+
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
+import cv2
+import torch
 from torchvision import transforms
-from models.deepfake_model import DeepfakeDetector
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-
-model = DeepfakeDetector().to(DEVICE)
-model.load_state_dict(torch.load("weights/model_best.pth", map_location=DEVICE, weights_only=True))
-model.eval()
+from services.image_service import DEVICE, get_model
 
 transform = transforms.Compose([
     transforms.ToPILImage(),
@@ -16,47 +15,52 @@ transform = transforms.Compose([
     transforms.ToTensor(),
 ])
 
+
 def predict_video(file):
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp:
-        tmp.write(file.read())
-        video_path = tmp.name
+    active_model = get_model()
+    video_path = None
 
-    cap = cv2.VideoCapture(video_path)
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp:
+            tmp.write(file.read())
+            video_path = tmp.name
 
-    predictions = []
-    frame_count = 0
+        cap = cv2.VideoCapture(video_path)
+        predictions = []
+        frame_count = 0
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
 
-        if frame_count % 10 == 0:
-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            image = transform(frame_rgb).unsqueeze(0).to(DEVICE)
+            if frame_count % 10 == 0:
+                frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                image = transform(frame_rgb).unsqueeze(0).to(DEVICE)
 
-            with torch.no_grad():
-                output = model(image)
-                probs = torch.softmax(output, dim=1)
-                _, pred = torch.max(probs, 1)
+                with torch.no_grad():
+                    output = active_model(image)
+                    probs = torch.softmax(output, dim=1)
+                    _, pred = torch.max(probs, 1)
+                    predictions.append(pred.item())
 
-                predictions.append(pred.item())
+            frame_count += 1
 
-        frame_count += 1
+        cap.release()
 
-    cap.release()
+        if len(predictions) == 0:
+            return {"error": "No frames processed"}
 
-    if len(predictions) == 0:
-        return {"error": "No frames processed"}
+        fake_count = predictions.count(0)
+        real_count = predictions.count(1)
+        final_label = "Fake" if fake_count > real_count else "Real"
+        confidence = max(fake_count, real_count) / len(predictions)
 
-    fake_count = predictions.count(0)
-    real_count = predictions.count(1)
-
-    final_label = "Fake" if fake_count > real_count else "Real"
-    confidence = max(fake_count, real_count) / len(predictions)
-
-    return {
-        "prediction": final_label,
-        "confidence": confidence,
-        "frames_analyzed": len(predictions)
-    }
+        return {
+            "prediction": final_label,
+            "confidence": confidence,
+            "frames_analyzed": len(predictions)
+        }
+    finally:
+        if video_path and os.path.exists(video_path):
+            os.remove(video_path)

@@ -1,30 +1,93 @@
-# TrueSight – Deepfake Image & Video Detector
+# SecureVision
 
-TrueSight is an AI-powered system that detects **deepfake images and videos** using deep learning.
-The project combines **computer vision, deep learning, and a modern web interface** to help identify manipulated media.
+SecureVision is an AI-powered deepfake image and video detection system.
 
-The system analyzes uploaded images or videos and predicts whether they are **Real or Fake**, along with a confidence score and frame-level analysis.
+## Tech Stack
 
----
+- Frontend: React, Vite, Tailwind CSS, JavaScript
+- Backend: FastAPI, Python
+- Machine Learning: PyTorch, Torchvision, EfficientNet via `timm`
+- Database/Auth: SQLite, SQLAlchemy, passlib, JWT
 
-# Features
+## Model Weights
 
-* Deepfake **image detection**
-* Deepfake **video detection**
-* **Frame-level analysis** for videos
-* **Real vs Fake frame count**
-* **Confidence score prediction**
-* **Image preview before analysis**
-* **Drag & drop upload interface**
-* **Fake / Real prediction badge**
-* **Confidence progress bar**
-* Clean modern UI
+The backend expects trained weights at:
 
----
+```text
+weights/model_best.pth
+```
 
-# Tech Stack
+If this file is missing or incompatible with the EfficientNet model architecture, prediction endpoints return a clear error message.
 
-Frontend: React, Vite  
-Backend: FastAPI, Python  
-Machine Learning: PyTorch, EfficientNet  
-Libraries: OpenCV, Torchvision, Scikit-learn
+## Backend
+
+Install Python dependencies:
+
+```powershell
+pip install -r requirements.txt
+```
+
+Run the FastAPI backend:
+
+```powershell
+uvicorn main:app --reload
+```
+
+Backend URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Frontend
+
+Install frontend dependencies:
+
+```powershell
+cd frontend
+npm install
+```
+
+Run the React app:
+
+```powershell
+npm run dev
+```
+
+Frontend URL:
+
+```text
+http://127.0.0.1:5173
+```
+
+The frontend reads the backend URL from:
+
+```text
+frontend/.env
+```
+
+Default value:
+
+```text
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+## Main Features
+
+- Image deepfake prediction
+- Video deepfake prediction with sampled frame analysis
+- Real/Fake prediction badge
+- Confidence score and real/fake bars
+- Technical report view
+- JSON output view
+- PDF report download
+- Signup, login, profile display, and logout
+
+## API Endpoints
+
+```text
+POST /predict/image
+POST /predict/video
+POST /auth/signup
+POST /auth/login
+```

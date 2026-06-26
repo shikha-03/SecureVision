@@ -3,13 +3,13 @@ import timm
 import torch.nn as nn
 
 class DeepfakeDetector(nn.Module):
-    def __init__(self):
+    def __init__(self, pretrained=True):
         super().__init__()
         
         # Load EfficientNet with ImageNet pretrained weights
         self.model = timm.create_model(
             "efficientnet_b0",
-            pretrained=True,   # IMPORTANT
+            pretrained=pretrained,
             num_classes=2
         )
 
