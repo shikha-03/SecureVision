@@ -33,6 +33,29 @@ export default function HomePage() {
     const fileInput = document.getElementById("fileInput");
     const demoBtn = document.getElementById("demoBtn");
     const header = document.querySelector("header");
+    const headerInner = header?.querySelector("div");
+
+    const mobileToggle = document.createElement("button");
+    mobileToggle.type = "button";
+    mobileToggle.className = "securevision-mobile-toggle";
+    mobileToggle.setAttribute("aria-label", "Open navigation menu");
+    mobileToggle.setAttribute("aria-expanded", "false");
+    mobileToggle.innerHTML = '<span></span><span></span><span></span>';
+
+    const mobileMenu = document.createElement("div");
+    mobileMenu.className = "securevision-mobile-menu";
+    mobileMenu.innerHTML = `
+      <a href="/" class="securevision-mobile-menu-link">Home</a>
+      <a href="#solutions" class="securevision-mobile-menu-link">Solutions</a>
+      <a href="#features" class="securevision-mobile-menu-link">Features</a>
+      <a href="#connect" class="securevision-mobile-menu-link">Connect</a>
+      <div class="securevision-mobile-auth"></div>
+    `;
+
+    if (header && headerInner) {
+      headerInner.appendChild(mobileToggle);
+      header.appendChild(mobileMenu);
+    }
 
     function refreshProfile() {
       const user = getStoredUser();
@@ -40,12 +63,26 @@ export default function HomePage() {
       const authButtons = document.getElementById("authButtons");
       const profileBox = document.getElementById("profileBox");
       const profileLetter = document.getElementById("profileLetter");
+      const mobileAuth = mobileMenu.querySelector(".securevision-mobile-auth");
 
       if (username && authButtons && profileBox && profileLetter) {
         authButtons.style.display = "none";
         profileBox.classList.remove("hidden");
         profileBox.classList.add("flex");
         profileLetter.innerText = username.charAt(0).toUpperCase();
+      }
+
+      if (mobileAuth) {
+        mobileAuth.innerHTML = username
+          ? `<button type="button" class="securevision-mobile-menu-link securevision-mobile-logout">Logout</button>`
+          : `
+            <a href="/login" class="securevision-mobile-menu-link">Login</a>
+            <a href="/signup" class="securevision-mobile-primary">Sign Up</a>
+          `;
+        mobileAuth.querySelector(".securevision-mobile-logout")?.addEventListener("click", () => {
+          clearUser();
+          window.location.reload();
+        });
       }
     }
 
@@ -275,13 +312,32 @@ export default function HomePage() {
       header.classList.toggle("shadow-sm", window.scrollY <= 20);
     };
 
+    const toggleMobileMenu = () => {
+      const isOpen = mobileMenu.classList.toggle("is-open");
+      mobileToggle.classList.toggle("is-open", isOpen);
+      mobileToggle.setAttribute("aria-expanded", String(isOpen));
+    };
+
+    const closeMobileMenu = () => {
+      mobileMenu.classList.remove("is-open");
+      mobileToggle.classList.remove("is-open");
+      mobileToggle.setAttribute("aria-expanded", "false");
+    };
+
     window.addEventListener("scroll", onScroll);
+    mobileToggle.addEventListener("click", toggleMobileMenu);
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMobileMenu);
+    });
     refreshProfile();
 
     return () => {
       fileInput?.removeEventListener("change", handleFileChange);
       window.removeEventListener("scroll", onScroll);
+      mobileToggle.removeEventListener("click", toggleMobileMenu);
       observer.disconnect();
+      mobileToggle.remove();
+      mobileMenu.remove();
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       delete window.showSimple;
       delete window.showReport;

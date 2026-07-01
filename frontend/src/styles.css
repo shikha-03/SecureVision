@@ -70,3 +70,430 @@ input {
 .material-symbols-outlined {
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
 }
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.securevision-mobile-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(192, 198, 214, 0.75);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 8px 24px rgba(0, 91, 175, 0.08);
+}
+
+.securevision-mobile-toggle span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: #0b1c30;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.securevision-mobile-toggle.is-open span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.securevision-mobile-toggle.is-open span:nth-child(2) {
+  opacity: 0;
+}
+
+.securevision-mobile-toggle.is-open span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+.securevision-mobile-menu {
+  display: none;
+}
+
+.securevision-mobile-menu-link,
+.securevision-mobile-primary {
+  min-height: 44px;
+  align-items: center;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.securevision-mobile-menu-link {
+  color: #0b1c30;
+}
+
+.securevision-mobile-primary {
+  display: flex;
+  justify-content: center;
+  background: #0088ff;
+  color: #ffffff;
+}
+
+@media (max-width: 1023px) {
+  section {
+    scroll-margin-top: 84px;
+  }
+
+  header > div {
+    height: 64px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    gap: 12px;
+  }
+
+  header nav,
+  header #authButtons,
+  header #profileBox,
+  header > div > a[href="#solutions"] {
+    display: none !important;
+  }
+
+  header > div > div:first-child {
+    min-width: 0;
+  }
+
+  header > div > div:first-child span {
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+  }
+
+  header > div > div:first-child img {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .securevision-mobile-toggle {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .securevision-mobile-menu {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid rgba(192, 198, 214, 0.75);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 10px;
+    box-shadow: 0 24px 70px rgba(0, 91, 175, 0.16);
+    backdrop-filter: blur(16px);
+  }
+
+  .securevision-mobile-menu.is-open {
+    display: flex;
+  }
+
+  .securevision-mobile-auth {
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid rgba(192, 198, 214, 0.55);
+    margin-top: 4px;
+    padding-top: 10px;
+  }
+
+  .securevision-mobile-auth button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    min-width: 0;
+  }
+
+  .font-body-md {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  section[class*="py-24"],
+  section[class*="py-20"] {
+    padding-top: 56px !important;
+    padding-bottom: 56px !important;
+  }
+
+  section[class*="py-16"] {
+    padding-top: 48px !important;
+    padding-bottom: 48px !important;
+  }
+
+  section[class*="px-margin-mobile"],
+  footer div[class*="px-margin-mobile"] {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  section.relative.pt-32 {
+    padding-top: 96px !important;
+    padding-bottom: 56px !important;
+  }
+
+  section.relative.pt-32 .grid {
+    gap: 28px !important;
+  }
+
+  section.relative.pt-32 h1 {
+    font-size: clamp(2.15rem, 12vw, 3.1rem) !important;
+    line-height: 1.08 !important;
+    margin-bottom: 22px !important;
+  }
+
+  section.relative.pt-32 p {
+    font-size: 16px !important;
+    line-height: 1.7 !important;
+    margin-bottom: 28px !important;
+  }
+
+  section.relative.pt-32 .inline-flex {
+    margin-bottom: 22px !important;
+  }
+
+  section.relative.pt-32 .flex.flex-wrap.gap-4 {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 12px !important;
+  }
+
+  section.relative.pt-32 button,
+  section.relative.pt-32 a,
+  .glass-card button,
+  #authButtons a,
+  input,
+  button {
+    min-height: 44px;
+  }
+
+  section.relative.pt-32 button {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 18px !important;
+    font-size: 16px !important;
+  }
+
+  .animate-float {
+    animation: none;
+  }
+
+  .glass-card {
+    border-radius: 18px;
+  }
+
+  #solutions .glass-card {
+    overflow: hidden;
+  }
+
+  #solutions .flex.border-b {
+    overflow-x: auto;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #solutions .flex.border-b button {
+    flex: 0 0 auto;
+    padding: 14px 12px !important;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  #solutions .p-8,
+  #solutions .md\:p-12 {
+    padding: 18px !important;
+  }
+
+  #solutions [class*="md:grid-cols-12"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 20px !important;
+  }
+
+  #solutions img,
+  #solutions video {
+    max-height: 320px;
+    object-fit: contain;
+  }
+
+  #technicalReport,
+  #jsonOutput {
+    max-width: calc(100vw - 32px);
+  }
+
+  #technicalReport .grid,
+  #jsonOutput .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #jsonOutput pre {
+    max-height: 360px;
+    overflow: auto;
+    font-size: 12px;
+  }
+
+  #features h2,
+  section h2.text-\[52px\],
+  section h2.text-display-lg,
+  section h2[class*="text-display-lg"] {
+    font-size: clamp(2rem, 10vw, 2.65rem) !important;
+    line-height: 1.12 !important;
+  }
+
+  section h3.text-4xl,
+  section h3[class*="text-headline-lg"] {
+    font-size: clamp(1.75rem, 8vw, 2.2rem) !important;
+    line-height: 1.18 !important;
+  }
+
+  #features .grid,
+  footer .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #features .glass-card,
+  section .glass-card.p-10 {
+    padding: 22px !important;
+  }
+
+  section.py-20 .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 24px !important;
+  }
+
+  section.py-20 p.text-display-lg {
+    font-size: 34px !important;
+    line-height: 1.1 !important;
+  }
+
+  section .space-y-32 {
+    row-gap: 56px !important;
+  }
+
+  section .gap-16 {
+    gap: 28px !important;
+  }
+
+  section .gap-24 {
+    gap: 40px !important;
+  }
+
+  .aspect-video {
+    aspect-ratio: 16 / 10;
+  }
+
+  footer {
+    padding-top: 48px !important;
+    padding-bottom: 48px !important;
+  }
+
+  footer p.pr-8 {
+    padding-right: 0 !important;
+  }
+
+  footer ul {
+    display: grid;
+    gap: 10px;
+  }
+
+  main.min-h-screen {
+    padding: 20px 14px !important;
+  }
+
+  main.min-h-screen > section {
+    min-height: auto !important;
+    border-radius: 22px !important;
+  }
+
+  main.min-h-screen form {
+    max-width: 100% !important;
+  }
+
+  main.min-h-screen h1 {
+    font-size: 30px !important;
+  }
+
+  main.min-h-screen input,
+  main.min-h-screen button {
+    min-height: 46px;
+  }
+
+  .bg-\[\#f5f7fb\] > section,
+  .bg-\[\#f5f7fb\] section {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .bg-\[\#f5f7fb\] h1,
+  .bg-\[\#f5f7fb\] .text-5xl {
+    font-size: clamp(2.1rem, 10vw, 3rem) !important;
+    line-height: 1.12 !important;
+  }
+
+  .bg-\[\#f5f7fb\] h2,
+  .bg-\[\#f5f7fb\] .text-4xl {
+    font-size: clamp(1.75rem, 8vw, 2.35rem) !important;
+    line-height: 1.18 !important;
+  }
+
+  .bg-\[\#f5f7fb\] .rounded-3xl,
+  .bg-\[\#f5f7fb\] .rounded-\[24px\] {
+    border-radius: 20px !important;
+  }
+
+  .bg-\[\#f5f7fb\] .p-10,
+  .bg-\[\#f5f7fb\] .md\:p-12,
+  .bg-\[\#f5f7fb\] .md\:p-16 {
+    padding: 22px !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  header nav {
+    gap: 18px !important;
+  }
+
+  section.relative.pt-32 h1 {
+    font-size: 56px !important;
+  }
+
+  section[class*="py-24"] {
+    padding-top: 72px !important;
+    padding-bottom: 72px !important;
+  }
+
+  #features .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #features .md\:col-span-2 {
+    grid-column: span 2 / span 2 !important;
+  }
+
+  #solutions [class*="md:grid-cols-12"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  main.min-h-screen > section {
+    max-width: 720px !important;
+  }
+}
