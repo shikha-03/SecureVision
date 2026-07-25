@@ -50,7 +50,12 @@ app.add_middleware(
         origin.strip()
         for origin in os.getenv(
             "FRONTEND_ORIGINS",
-            "http://127.0.0.1:5173,http://localhost:5173,https://secure-vision-liard.vercel.app"
+            ",".join([
+                "http://127.0.0.1:5173",
+                "http://localhost:5173",
+                "https://secure-vision-liard.vercel.app",
+                "https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app",
+            ])
         ).split(",")
         if origin.strip()
     ],
