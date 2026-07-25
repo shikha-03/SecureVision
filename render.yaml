@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: securevision-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: FRONTEND_ORIGINS
+        value: https://secure-vision-liard.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+      - key: SECRET_KEY
+        generateValue: true

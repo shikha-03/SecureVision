@@ -5,7 +5,7 @@ pillow
 torch
 torchvision
 timm
-opencv-python
+opencv-python-headless
 sqlalchemy
 passlib[bcrypt]
 bcrypt<5

@@ -1,8 +1,9 @@
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
 import jwt
+import os
 
-SECRET_KEY = "deepguardsecretkey"
+SECRET_KEY = os.getenv("SECRET_KEY", "deepguardsecretkey")
 ALGORITHM = "HS256"
 
 pwd_context = CryptContext(

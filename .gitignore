@@ -1,8 +1,11 @@
 Dataset/
 dataset_small/
 
-weights/
+weights/*
+!weights/
+!weights/model_best.pth
 *.pth
+!weights/model_best.pth
 deepguard.db
 __pycache__/
 *.pyc
