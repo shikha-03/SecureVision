@@ -1,16 +1,21 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
 import io
 import os
+import logging
+import time
+from collections import defaultdict, deque
+from sqlalchemy.orm import Session
+from starlette.requests import Request
+from starlette.responses import Response
+from pydantic import BaseModel, EmailStr, Field
 
-from services.image_service import predict_image
+from services.image_service import get_model_status, predict_image
 from services.video_service import predict_video
 
 from database import engine, Base, SessionLocal
 from models.user import User
-
-from pydantic import BaseModel
 
 from auth.auth import (
     hash_password,
@@ -18,7 +23,18 @@ from auth.auth import (
     create_access_token
 )
 
-app = FastAPI(title="DeepGuard API")
+logger = logging.getLogger("securevision")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+
+MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024)))
+MAX_VIDEO_BYTES = int(os.getenv("MAX_VIDEO_BYTES", str(100 * 1024 * 1024)))
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"}
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+RATE_LIMIT_MAX_REQUESTS = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "30"))
+rate_limit_store = defaultdict(deque)
+
+app = FastAPI(title="SecureVision API")
 
 Base.metadata.create_all(bind=engine)
 
@@ -29,15 +45,15 @@ Base.metadata.create_all(bind=engine)
 
 class SignupModel(BaseModel):
 
-    name: str
-    email: str
-    password: str
+    name: str = Field(min_length=2, max_length=80)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
 class LoginModel(BaseModel):
 
-    email: str
-    password: str
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
 
 
 # =========================
@@ -65,15 +81,73 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response: Response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
 # =========================
 # ROOT
 # =========================
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+async def read_upload(file: UploadFile, allowed_types: set[str], max_bytes: int) -> bytes:
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Unsupported file type. Please upload a supported image or video.",
+        )
+
+    contents = await file.read()
+
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    if len(contents) > max_bytes:
+        max_mb = max_bytes // (1024 * 1024)
+        raise HTTPException(status_code=413, detail=f"File is too large. Maximum size is {max_mb} MB.")
+
+    return contents
+
+
+def enforce_rate_limit(request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    key = f"{client_ip}:{request.url.path}"
+    now = time.monotonic()
+    requests = rate_limit_store[key]
+
+    while requests and now - requests[0] > RATE_LIMIT_WINDOW_SECONDS:
+        requests.popleft()
+
+    if len(requests) >= RATE_LIMIT_MAX_REQUESTS:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait and try again.")
+
+    requests.append(now)
 
 @app.get("/")
 def root():
 
     return {
-        "message": "DeepGuard API is running"
+        "message": "SecureVision API is running"
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "model": get_model_status()
     }
 
 
@@ -82,10 +156,11 @@ def root():
 # =========================
 
 @app.post("/predict/image")
-async def predict_image_api(file: UploadFile = File(...)):
+async def predict_image_api(request: Request, file: UploadFile = File(...)):
 
     try:
-        contents = await file.read()
+        enforce_rate_limit(request)
+        contents = await read_upload(file, ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES)
 
         image = Image.open(io.BytesIO(contents)).convert("RGB")
 
@@ -93,8 +168,12 @@ async def predict_image_api(file: UploadFile = File(...)):
 
         return result
     except RuntimeError as e:
+        logger.exception("Image model error")
         raise HTTPException(status_code=503, detail=str(e)) from e
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.exception("Image prediction failed")
         raise HTTPException(status_code=400, detail=f"Image prediction failed: {e}") from e
 
 
@@ -103,20 +182,25 @@ async def predict_image_api(file: UploadFile = File(...)):
 # =========================
 
 @app.post("/predict/video")
-async def predict_video_api(file: UploadFile = File(...)):
+async def predict_video_api(request: Request, file: UploadFile = File(...)):
 
     try:
-        result = predict_video(file.file)
+        enforce_rate_limit(request)
+        contents = await read_upload(file, ALLOWED_VIDEO_TYPES, MAX_VIDEO_BYTES)
+
+        result = predict_video(contents)
 
         if "error" in result:
             raise HTTPException(status_code=400, detail=result["error"])
 
         return result
     except RuntimeError as e:
+        logger.exception("Video model error")
         raise HTTPException(status_code=503, detail=str(e)) from e
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("Video prediction failed")
         raise HTTPException(status_code=400, detail=f"Video prediction failed: {e}") from e
 
 
@@ -124,30 +208,26 @@ async def predict_video_api(file: UploadFile = File(...)):
 # SIGNUP
 # =========================
 
-@app.post("/auth/signup")
-def signup(user: SignupModel):
+@app.post("/auth/signup", status_code=status.HTTP_201_CREATED)
+def signup(user: SignupModel, request: Request, db: Session = Depends(get_db)):
 
     try:
-
-        db = SessionLocal()
-
+        enforce_rate_limit(request)
+        email = user.email.lower().strip()
         existing_user = db.query(User).filter(
-            User.email == user.email
+            User.email == email
         ).first()
 
         if existing_user:
-
-            return {
-                "message": "Email already exists"
-            }
+            raise HTTPException(status_code=409, detail="Email already exists")
 
         hashed_password = hash_password(
             user.password
         )
 
         new_user = User(
-            name=user.name,
-            email=user.email,
+            name=user.name.strip(),
+            email=email,
             password=hashed_password
         )
 
@@ -161,11 +241,11 @@ def signup(user: SignupModel):
             "message": "User created successfully"
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
-
-        return {
-            "error": str(e)
-        }
+        logger.exception("Signup failed")
+        raise HTTPException(status_code=500, detail="Signup failed. Please try again.") from e
 
 
 # =========================
@@ -173,21 +253,17 @@ def signup(user: SignupModel):
 # =========================
 
 @app.post("/auth/login")
-def login(user: LoginModel):
+def login(user: LoginModel, request: Request, db: Session = Depends(get_db)):
 
     try:
-
-        db = SessionLocal()
-
+        enforce_rate_limit(request)
+        email = user.email.lower().strip()
         existing_user = db.query(User).filter(
-            User.email == user.email
+            User.email == email
         ).first()
 
         if not existing_user:
-
-            return {
-                "message": "User not found"
-            }
+            raise HTTPException(status_code=401, detail="Invalid email or password")
 
         password_correct = verify_password(
             user.password,
@@ -195,10 +271,7 @@ def login(user: LoginModel):
         )
 
         if not password_correct:
-
-            return {
-                "message": "Incorrect password"
-            }
+            raise HTTPException(status_code=401, detail="Invalid email or password")
 
         access_token = create_access_token(
             data={
@@ -213,8 +286,8 @@ def login(user: LoginModel):
             "email": existing_user.email
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
-
-        return {
-            "error": str(e)
-        }
+        logger.exception("Login failed")
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.") from e

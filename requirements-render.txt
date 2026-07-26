@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+email-validator
+timm
+opencv-python-headless
+sqlalchemy
+passlib[bcrypt]
+bcrypt<5
+PyJWT

@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import inspect
 
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
@@ -10,7 +11,7 @@ from torchvision import transforms
 from models.deepfake_model import DeepfakeDetector
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-WEIGHTS_PATH = Path("weights/model_best.pth")
+WEIGHTS_PATH = Path(os.getenv("MODEL_WEIGHTS_PATH", "weights/model_best.pth")).resolve()
 
 model = None
 model_error = None
@@ -33,8 +34,11 @@ def get_model():
 
     try:
         loaded_model = DeepfakeDetector(pretrained=False).to(DEVICE)
+        torch_load_kwargs = {"map_location": DEVICE}
+        if "weights_only" in inspect.signature(torch.load).parameters:
+            torch_load_kwargs["weights_only"] = True
         loaded_model.load_state_dict(
-            torch.load(WEIGHTS_PATH, map_location=DEVICE, weights_only=True)
+            torch.load(WEIGHTS_PATH, **torch_load_kwargs)
         )
         loaded_model.eval()
         model = loaded_model
@@ -58,5 +62,16 @@ def predict_image(image: Image.Image):
 
     return {
         "prediction": label,
-        "confidence": float(confidence.item())
+        "confidence": round(float(confidence.item()), 6),
+        "model_device": DEVICE
+    }
+
+
+def get_model_status():
+    return {
+        "weights_path": str(WEIGHTS_PATH),
+        "weights_present": WEIGHTS_PATH.exists(),
+        "loaded": model is not None,
+        "device": DEVICE,
+        "error": model_error,
     }

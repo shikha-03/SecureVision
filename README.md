@@ -30,7 +30,7 @@ pip install -r requirements.txt
 Run the FastAPI backend:
 
 ```powershell
-uvicorn main:app --reload
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Backend URL:
@@ -70,6 +70,36 @@ Default value:
 
 ```text
 VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+For Vercel production, set:
+
+```text
+VITE_API_BASE_URL=https://securevision-api.onrender.com
+```
+
+## Deployment
+
+Render uses:
+
+```text
+Build Command: pip install --upgrade pip && pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision && pip install -r requirements-render.txt
+Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
+```
+
+Important backend environment variables:
+
+```text
+FRONTEND_ORIGINS=https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+SECRET_KEY=<strong random secret>
+ENVIRONMENT=production
+MODEL_WEIGHTS_PATH=weights/model_best.pth
+```
+
+Health check:
+
+```text
+GET /health
 ```
 
 ## Main Features

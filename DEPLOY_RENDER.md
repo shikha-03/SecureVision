@@ -21,7 +21,7 @@ git push origin main
 
 ```text
 Runtime: Python
-Build Command: pip install -r requirements.txt
+Build Command: pip install --upgrade pip && pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision && pip install -r requirements-render.txt
 Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
 ```
 
@@ -33,8 +33,10 @@ Set these in Render if you are not using `render.yaml`:
 
 ```text
 PYTHON_VERSION=3.11.9
-FRONTEND_ORIGINS=https://secure-vision-liard.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+FRONTEND_ORIGINS=https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
 SECRET_KEY=<generate a strong random secret>
+ENVIRONMENT=production
+MODEL_WEIGHTS_PATH=weights/model_best.pth
 ```
 
 ## 4. Update Vercel frontend API URL

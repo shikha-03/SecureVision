@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "../lib/router.jsx";
 import { clearUser, getStoredUser } from "../lib/auth.js";
 import { useEffect, useState } from "react";
 

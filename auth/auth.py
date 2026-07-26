@@ -3,8 +3,14 @@ from datetime import datetime, timedelta
 import jwt
 import os
 
-SECRET_KEY = os.getenv("SECRET_KEY", "deepguardsecretkey")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if ENVIRONMENT in {"production", "prod"}:
+        raise RuntimeError("SECRET_KEY environment variable is required in production.")
+    SECRET_KEY = "securevision-development-secret"
 ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("ACCESS_TOKEN_EXPIRE_DAYS", "7"))
 
 pwd_context = CryptContext(
     schemes=["bcrypt"],
@@ -24,7 +30,7 @@ def create_access_token(data: dict):
 
     to_encode = data.copy()
 
-    expire = datetime.utcnow() + timedelta(days=7)
+    expire = datetime.utcnow() + timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
 
     to_encode.update({
         "exp": expire

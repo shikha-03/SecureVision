@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "../lib/router.jsx";
 import { loginUser } from "../lib/api.js";
 import { storeUser } from "../lib/auth.js";
 

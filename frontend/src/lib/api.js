@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://securevision-api.onrender.com";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
@@ -31,6 +31,8 @@ export async function signupUser(payload) {
 }
 
 export async function analyzeMedia(file) {
+  const maxImageBytes = 10 * 1024 * 1024;
+  const maxVideoBytes = 100 * 1024 * 1024;
   const endpoint = file.type.startsWith("image")
     ? "/predict/image"
     : file.type.startsWith("video")
@@ -39,6 +41,11 @@ export async function analyzeMedia(file) {
 
   if (!endpoint) {
     throw new Error("Please upload a supported image or video file.");
+  }
+
+  const maxBytes = file.type.startsWith("image") ? maxImageBytes : maxVideoBytes;
+  if (file.size > maxBytes) {
+    throw new Error(`File is too large. Maximum size is ${Math.round(maxBytes / (1024 * 1024))} MB.`);
   }
 
   const formData = new FormData();

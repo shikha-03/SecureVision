@@ -25,6 +25,16 @@ function setHidden(id, hidden) {
   element.classList.toggle("hidden", hidden);
 }
 
+function setUploadBusy(isBusy) {
+  const fileInput = document.getElementById("fileInput");
+  const demoBtn = document.getElementById("demoBtn");
+  const uploadShell = fileInput?.closest("label") || document.getElementById("uploadContent")?.parentElement;
+
+  if (fileInput) fileInput.disabled = isBusy;
+  if (demoBtn) demoBtn.disabled = isBusy;
+  uploadShell?.classList.toggle("securevision-upload-busy", isBusy);
+}
+
 export default function HomePage() {
   useEffect(() => {
     let demoMode = false;
@@ -56,6 +66,10 @@ export default function HomePage() {
       headerInner.appendChild(mobileToggle);
       header.appendChild(mobileMenu);
     }
+
+    document.querySelectorAll('a[target="_blank"]').forEach((link) => {
+      link.setAttribute("rel", "noopener noreferrer");
+    });
 
     function refreshProfile() {
       const user = getStoredUser();
@@ -92,6 +106,7 @@ export default function HomePage() {
 
       if (!file.type.startsWith("image") && !file.type.startsWith("video")) {
         alert("Unsupported file type. Please upload an image or video.");
+        if (fileInput) fileInput.value = "";
         return;
       }
 
@@ -116,6 +131,9 @@ export default function HomePage() {
       setDisplay("closePreview", "flex");
       setText("predictionText", "Analyzing...");
       setText("confidenceText", "...");
+      setText("jsonContent", "{}");
+      setText("reportPrediction", "");
+      setUploadBusy(true);
 
       try {
         const result = await analyzeMedia(file);
@@ -179,7 +197,15 @@ export default function HomePage() {
         console.error(error);
         setText("predictionText", "Analysis failed");
         setText("confidenceText", "0%");
+        setText("realText", "0% REAL");
+        setText("fakeText", "0% FAKE");
+        setWidth("realBar", "0%");
+        setWidth("fakeBar", "0%");
+        setText("jsonContent", "{}");
+        setText("reportPrediction", "");
         alert(error.message || "Backend connection error");
+      } finally {
+        setUploadBusy(false);
       }
     }
 
@@ -221,6 +247,7 @@ export default function HomePage() {
       setDisplay("closePreview", "none");
 
       if (fileInput) fileInput.value = "";
+      setUploadBusy(false);
       const uploadedImage = document.getElementById("uploadedImage");
       const uploadedVideo = document.getElementById("uploadedVideo");
       if (uploadedImage) uploadedImage.src = "";
@@ -292,11 +319,13 @@ export default function HomePage() {
       window.location.reload();
     };
 
-    fileInput?.addEventListener("change", handleFileChange);
-    demoBtn?.addEventListener("click", () => {
+    const handleDemoClick = () => {
       demoMode = true;
       fileInput?.click();
-    });
+    };
+
+    fileInput?.addEventListener("change", handleFileChange);
+    demoBtn?.addEventListener("click", handleDemoClick);
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -333,6 +362,7 @@ export default function HomePage() {
 
     return () => {
       fileInput?.removeEventListener("change", handleFileChange);
+      demoBtn?.removeEventListener("click", handleDemoClick);
       window.removeEventListener("scroll", onScroll);
       mobileToggle.removeEventListener("click", toggleMobileMenu);
       observer.disconnect();

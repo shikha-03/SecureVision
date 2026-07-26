@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 python-multipart
 pillow
+email-validator
 torch
 torchvision
 timm
