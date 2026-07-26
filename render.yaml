@@ -9,7 +9,9 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: FRONTEND_ORIGINS
-        value: https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+        value: https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,https://secure-vision-9uzfg6clb-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+      - key: FRONTEND_ORIGIN_REGEX
+        value: https://secure-vision(?:-[a-z0-9-]+)?(?:-shikha-yadavs-projects)?\.vercel\.app
       - key: SECRET_KEY
         generateValue: true
       - key: ENVIRONMENT

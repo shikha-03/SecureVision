@@ -1,4 +1,5 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const NGROK_SKIP_WARNING_HEADER = { "ngrok-skip-browser-warning": "true" };
 
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
@@ -13,7 +14,7 @@ async function parseResponse(response) {
 export async function loginUser(credentials) {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...NGROK_SKIP_WARNING_HEADER },
     body: JSON.stringify(credentials),
   });
 
@@ -23,7 +24,7 @@ export async function loginUser(credentials) {
 export async function signupUser(payload) {
   const response = await fetch(`${API_BASE_URL}/auth/signup`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...NGROK_SKIP_WARNING_HEADER },
     body: JSON.stringify(payload),
   });
 
@@ -53,6 +54,7 @@ export async function analyzeMedia(file) {
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     method: "POST",
+    headers: NGROK_SKIP_WARNING_HEADER,
     body: formData,
   });
 

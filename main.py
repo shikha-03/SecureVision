@@ -32,6 +32,16 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 ALLOWED_VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"}
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 RATE_LIMIT_MAX_REQUESTS = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "30"))
+DEFAULT_FRONTEND_ORIGINS = ",".join([
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "https://secure-vision-liard.vercel.app",
+    "https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app",
+    "https://secure-vision-9uzfg6clb-shikha-yadavs-projects.vercel.app",
+])
+DEFAULT_FRONTEND_ORIGIN_REGEX = (
+    r"https://secure-vision(?:-[a-z0-9-]+)?(?:-shikha-yadavs-projects)?\.vercel\.app"
+)
 rate_limit_store = defaultdict(deque)
 
 app = FastAPI(title="SecureVision API")
@@ -64,17 +74,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         origin.strip()
-        for origin in os.getenv(
-            "FRONTEND_ORIGINS",
-            ",".join([
-                "http://127.0.0.1:5173",
-                "http://localhost:5173",
-                "https://secure-vision-liard.vercel.app",
-                "https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app",
-            ])
-        ).split(",")
+        for origin in os.getenv("FRONTEND_ORIGINS", DEFAULT_FRONTEND_ORIGINS).split(",")
         if origin.strip()
     ],
+    allow_origin_regex=os.getenv("FRONTEND_ORIGIN_REGEX", DEFAULT_FRONTEND_ORIGIN_REGEX),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
