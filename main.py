@@ -11,8 +11,8 @@ from starlette.requests import Request
 from starlette.responses import Response
 from pydantic import BaseModel, EmailStr, Field
 
-from services.image_service import get_model_status, predict_image
-from services.video_service import predict_video
+from services.image_service import get_model, get_model_status, predict_image_with_timings
+from services.video_service import predict_video_with_timings
 
 from database import engine, Base, SessionLocal
 from models.user import User
@@ -32,12 +32,15 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 ALLOWED_VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"}
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 RATE_LIMIT_MAX_REQUESTS = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "30"))
+PRELOAD_MODEL_ON_STARTUP = os.getenv("PRELOAD_MODEL_ON_STARTUP", "true").lower() in {"1", "true", "yes"}
+LOG_PREDICTION_TIMINGS = os.getenv("LOG_PREDICTION_TIMINGS", "true").lower() in {"1", "true", "yes"}
 DEFAULT_FRONTEND_ORIGINS = ",".join([
     "http://127.0.0.1:5173",
     "http://localhost:5173",
     "https://secure-vision-liard.vercel.app",
     "https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app",
     "https://secure-vision-9uzfg6clb-shikha-yadavs-projects.vercel.app",
+    "https://secure-vision-8z1vngad4-shikha-yadavs-projects.vercel.app",
 ])
 DEFAULT_FRONTEND_ORIGIN_REGEX = (
     r"https://secure-vision(?:-[a-z0-9-]+)?(?:-shikha-yadavs-projects)?\.vercel\.app"
@@ -47,6 +50,20 @@ rate_limit_store = defaultdict(deque)
 app = FastAPI(title="SecureVision API")
 
 Base.metadata.create_all(bind=engine)
+
+
+@app.on_event("startup")
+def preload_model_on_startup():
+    if not PRELOAD_MODEL_ON_STARTUP:
+        logger.info("Model preload skipped because PRELOAD_MODEL_ON_STARTUP is disabled.")
+        return
+
+    started_at = time.perf_counter()
+    try:
+        get_model()
+        logger.info("Model preloaded successfully in %.2f ms", (time.perf_counter() - started_at) * 1000)
+    except Exception:
+        logger.exception("Model preload failed. Prediction endpoints will return a model error until fixed.")
 
 
 # =========================
@@ -138,6 +155,49 @@ def enforce_rate_limit(request: Request):
 
     requests.append(now)
 
+
+def format_ms(value):
+    return f"{value:.2f} ms"
+
+
+def log_timing_report(media_type: str, timings: dict):
+    if not LOG_PREDICTION_TIMINGS:
+        return
+
+    if media_type == "image":
+        lines = [
+            "SecureVision image timing report",
+            f"Receive Request: {format_ms(timings.get('receive_request_ms', 0.0))}",
+            f"Rate Limit: {format_ms(timings.get('rate_limit_ms', 0.0))}",
+            f"Read Image: {format_ms(timings.get('file_read_ms', 0.0))}",
+            f"Decode Image: {format_ms(timings.get('decode_ms', 0.0))}",
+            f"Model Load/Get: {format_ms(timings.get('model_get_ms', 0.0))}",
+            f"Preprocess: {format_ms(timings.get('preprocess_ms', 0.0))}",
+            f"Inference: {format_ms(timings.get('inference_ms', 0.0))}",
+            f"Postprocess: {format_ms(timings.get('postprocess_ms', 0.0))}",
+            f"Response: {format_ms(timings.get('response_ms', 0.0))}",
+            f"TOTAL: {format_ms(timings.get('total_ms', 0.0))}",
+        ]
+    else:
+        lines = [
+            "SecureVision video timing report",
+            f"Receive Request: {format_ms(timings.get('receive_request_ms', 0.0))}",
+            f"Rate Limit: {format_ms(timings.get('rate_limit_ms', 0.0))}",
+            f"Read Video: {format_ms(timings.get('file_read_ms', 0.0))}",
+            f"Temp Write: {format_ms(timings.get('temp_write_ms', 0.0))}",
+            f"Video Open: {format_ms(timings.get('video_open_ms', 0.0))}",
+            f"Frame Read/Decode: {format_ms(timings.get('frame_read_ms', 0.0))}",
+            f"Preprocess: {format_ms(timings.get('preprocess_ms', 0.0))}",
+            f"Model Load/Get: {format_ms(timings.get('model_get_ms', 0.0))}",
+            f"Inference: {format_ms(timings.get('inference_ms', 0.0))}",
+            f"Postprocess: {format_ms(timings.get('postprocess_ms', 0.0))}",
+            f"Cleanup: {format_ms(timings.get('cleanup_ms', 0.0))}",
+            f"Response: {format_ms(timings.get('response_ms', 0.0))}",
+            f"TOTAL: {format_ms(timings.get('total_ms', 0.0))}",
+        ]
+
+    logger.info("\n%s", "\n".join(lines))
+
 @app.get("/")
 def root():
 
@@ -161,14 +221,28 @@ def health():
 @app.post("/predict/image")
 async def predict_image_api(request: Request, file: UploadFile = File(...)):
 
+    total_started_at = time.perf_counter()
+    timings = {"receive_request_ms": 0.0}
     try:
+        started_at = time.perf_counter()
         enforce_rate_limit(request)
+        timings["rate_limit_ms"] = (time.perf_counter() - started_at) * 1000
+
+        started_at = time.perf_counter()
         contents = await read_upload(file, ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES)
+        timings["file_read_ms"] = (time.perf_counter() - started_at) * 1000
 
+        started_at = time.perf_counter()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
+        timings["decode_ms"] = (time.perf_counter() - started_at) * 1000
 
-        result = predict_image(image)
+        result, model_timings = predict_image_with_timings(image)
+        timings.update(model_timings)
 
+        response_started_at = time.perf_counter()
+        timings["response_ms"] = (time.perf_counter() - response_started_at) * 1000
+        timings["total_ms"] = (time.perf_counter() - total_started_at) * 1000
+        log_timing_report("image", timings)
         return result
     except RuntimeError as e:
         logger.exception("Image model error")
@@ -187,15 +261,27 @@ async def predict_image_api(request: Request, file: UploadFile = File(...)):
 @app.post("/predict/video")
 async def predict_video_api(request: Request, file: UploadFile = File(...)):
 
+    total_started_at = time.perf_counter()
+    timings = {"receive_request_ms": 0.0}
     try:
+        started_at = time.perf_counter()
         enforce_rate_limit(request)
-        contents = await read_upload(file, ALLOWED_VIDEO_TYPES, MAX_VIDEO_BYTES)
+        timings["rate_limit_ms"] = (time.perf_counter() - started_at) * 1000
 
-        result = predict_video(contents)
+        started_at = time.perf_counter()
+        contents = await read_upload(file, ALLOWED_VIDEO_TYPES, MAX_VIDEO_BYTES)
+        timings["file_read_ms"] = (time.perf_counter() - started_at) * 1000
+
+        result, model_timings = predict_video_with_timings(contents)
+        timings.update(model_timings)
 
         if "error" in result:
             raise HTTPException(status_code=400, detail=result["error"])
 
+        response_started_at = time.perf_counter()
+        timings["response_ms"] = (time.perf_counter() - response_started_at) * 1000
+        timings["total_ms"] = (time.perf_counter() - total_started_at) * 1000
+        log_timing_report("video", timings)
         return result
     except RuntimeError as e:
         logger.exception("Video model error")

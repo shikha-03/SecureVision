@@ -90,7 +90,7 @@ Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
 Important backend environment variables:
 
 ```text
-FRONTEND_ORIGINS=https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,https://secure-vision-9uzfg6clb-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+FRONTEND_ORIGINS=https://secure-vision-liard.vercel.app,https://secure-vision-he6vycq0k-shikha-yadavs-projects.vercel.app,https://secure-vision-9uzfg6clb-shikha-yadavs-projects.vercel.app,https://secure-vision-8z1vngad4-shikha-yadavs-projects.vercel.app,http://localhost:5173,http://127.0.0.1:5173
 FRONTEND_ORIGIN_REGEX=https://secure-vision(?:-[a-z0-9-]+)?(?:-shikha-yadavs-projects)?\.vercel\.app
 SECRET_KEY=<strong random secret>
 ENVIRONMENT=production
